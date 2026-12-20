@@ -1,0 +1,6 @@
+{
+  "name": "KGN ACADEMY",
+  "description": "Complete school management suite for KGN ACADEMY, Bidma Bhandandi, P.O. Nawagarh, P.S. Ramgarh, Ramgarh, Jharkhand — students, attendance, results, ID cards, admit cards, timetable, and schedule.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

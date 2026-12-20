@@ -1,0 +1,218 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all access by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isReqString(data, key, minLen, maxLen) {
+      return (key in data) && data[key] is string && data[key].size() >= minLen && data[key].size() <= maxLen;
+    }
+
+    function isValidSchoolProfile(data) {
+      return isReqString(data, 'schoolName', 1, 100) &&
+             isOptString(data, 'schoolNameHi', 120) &&
+             isReqString(data, 'addressEn', 1, 250) &&
+             isOptString(data, 'addressHi', 300) &&
+             isOptString(data, 'phone', 30) &&
+             isOptString(data, 'email', 100) &&
+             isOptString(data, 'principalName', 100) &&
+             isReqString(data, 'session', 1, 30) &&
+             isOptString(data, 'affiliationNote', 120) &&
+             ('preferredLang' in data) && data.preferredLang in ['EN', 'HI'] &&
+             ('createdAt' in data) && isValidTimestamp(data.createdAt) &&
+             ('updatedAt' in data) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data) {
+      return isReqString(data, 'admissionNo', 1, 30) &&
+             isReqString(data, 'name', 1, 100) &&
+             isReqString(data, 'fatherName', 1, 100) &&
+             isReqString(data, 'className', 1, 20) &&
+             isReqString(data, 'section', 1, 10) &&
+             ('rollNo' in data) && data.rollNo is int && data.rollNo >= 1 && data.rollNo <= 999 &&
+             isOptString(data, 'phone', 20) &&
+             isOptString(data, 'address', 200) &&
+             isOptString(data, 'dob', 20) &&
+             isOptString(data, 'bloodGroup', 10) &&
+             ('monthlyFee' in data) && data.monthlyFee is int && data.monthlyFee >= 0 && data.monthlyFee <= 100000 &&
+             isOptString(data, 'examRollNo', 30) &&
+             isOptString(data, 'examCenter', 120) &&
+             ('status' in data) && data.status in ['ACTIVE', 'INACTIVE'] &&
+             ('createdAt' in data) && isValidTimestamp(data.createdAt) &&
+             ('updatedAt' in data) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return isReqString(data, 'dateKey', 8, 20) &&
+             isReqString(data, 'studentId', 1, 128) &&
+             isReqString(data, 'studentName', 1, 100) &&
+             isReqString(data, 'className', 1, 20) &&
+             ('rollNo' in data) && data.rollNo is int && data.rollNo >= 1 && data.rollNo <= 999 &&
+             ('status' in data) && data.status in ['PRESENT', 'ABSENT', 'LATE', 'LEAVE'] &&
+             isOptString(data, 'note', 150) &&
+             ('createdAt' in data) && isValidTimestamp(data.createdAt) &&
+             ('updatedAt' in data) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidResult(data) {
+      return isReqString(data, 'studentId', 1, 128) &&
+             isReqString(data, 'studentName', 1, 100) &&
+             isReqString(data, 'className', 1, 20) &&
+             ('rollNo' in data) && data.rollNo is int && data.rollNo >= 1 && data.rollNo <= 999 &&
+             isReqString(data, 'examName', 1, 60) &&
+             isReqString(data, 'subject', 1, 50) &&
+             ('marksObtained' in data) && data.marksObtained is int && data.marksObtained >= 0 && data.marksObtained <= 1000 &&
+             ('maxMarks' in data) && data.maxMarks is int && data.maxMarks >= 1 && data.maxMarks <= 1000 &&
+             data.marksObtained <= data.maxMarks &&
+             isReqString(data, 'grade', 1, 10) &&
+             isOptString(data, 'remarks', 120) &&
+             ('createdAt' in data) && isValidTimestamp(data.createdAt) &&
+             ('updatedAt' in data) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTimetable(data) {
+      return isReqString(data, 'className', 1, 20) &&
+             ('dayOfWeek' in data) && data.dayOfWeek in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] &&
+             ('periodNo' in data) && data.periodNo is int && data.periodNo >= 1 && data.periodNo <= 12 &&
+             isReqString(data, 'startTime', 1, 20) &&
+             isReqString(data, 'endTime', 1, 20) &&
+             isReqString(data, 'subject', 1, 60) &&
+             isReqString(data, 'teacherName', 1, 80) &&
+             isOptString(data, 'room', 30) &&
+             ('createdAt' in data) && isValidTimestamp(data.createdAt) &&
+             ('updatedAt' in data) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSchedule(data) {
+      return isReqString(data, 'title', 1, 120) &&
+             ('category' in data) && data.category in ['EXAM', 'EVENT', 'HOLIDAY', 'MEETING', 'NOTICE'] &&
+             isReqString(data, 'dateLabel', 1, 40) &&
+             isOptString(data, 'timeLabel', 40) &&
+             isReqString(data, 'targetClass', 1, 40) &&
+             isOptString(data, 'description', 400) &&
+             ('createdAt' in data) && isValidTimestamp(data.createdAt) &&
+             ('updatedAt' in data) && isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /schoolProfile/{profileId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow create: if isOwner(userId) && isValidId(profileId) &&
+                         incoming().keys().hasAll(['schoolName', 'addressEn', 'session', 'preferredLang', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['schoolName', 'schoolNameHi', 'addressEn', 'addressHi', 'phone', 'email', 'principalName', 'session', 'affiliationNote', 'preferredLang', 'createdAt', 'updatedAt']) &&
+                         isValidSchoolProfile(incoming());
+        allow update: if isValidSchoolProfile(incoming()) &&
+                         isOwner(userId) && isValidId(profileId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'schoolNameHi', 'addressEn', 'addressHi', 'phone', 'email', 'principalName', 'session', 'affiliationNote', 'preferredLang', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /students/{studentId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow create: if isOwner(userId) && isValidId(studentId) &&
+                         incoming().keys().hasAll(['admissionNo', 'name', 'fatherName', 'className', 'section', 'rollNo', 'monthlyFee', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['admissionNo', 'name', 'fatherName', 'className', 'section', 'rollNo', 'phone', 'address', 'dob', 'bloodGroup', 'monthlyFee', 'examRollNo', 'examCenter', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidStudent(incoming());
+        allow update: if isValidStudent(incoming()) &&
+                         isOwner(userId) && isValidId(studentId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['admissionNo', 'name', 'fatherName', 'className', 'section', 'rollNo', 'phone', 'address', 'dob', 'bloodGroup', 'monthlyFee', 'examRollNo', 'examCenter', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(attendanceId);
+        allow create: if isOwner(userId) && isValidId(attendanceId) &&
+                         incoming().keys().hasAll(['dateKey', 'studentId', 'studentName', 'className', 'rollNo', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dateKey', 'studentId', 'studentName', 'className', 'rollNo', 'status', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidAttendance(incoming());
+        allow update: if isValidAttendance(incoming()) &&
+                         isOwner(userId) && isValidId(attendanceId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'className', 'rollNo', 'status', 'note', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(attendanceId);
+      }
+
+      match /results/{resultId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(resultId);
+        allow create: if isOwner(userId) && isValidId(resultId) &&
+                         incoming().keys().hasAll(['studentId', 'studentName', 'className', 'rollNo', 'examName', 'subject', 'marksObtained', 'maxMarks', 'grade', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['studentId', 'studentName', 'className', 'rollNo', 'examName', 'subject', 'marksObtained', 'maxMarks', 'grade', 'remarks', 'createdAt', 'updatedAt']) &&
+                         isValidResult(incoming());
+        allow update: if isValidResult(incoming()) &&
+                         isOwner(userId) && isValidId(resultId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'className', 'rollNo', 'examName', 'subject', 'marksObtained', 'maxMarks', 'grade', 'remarks', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(resultId);
+      }
+
+      match /timetable/{entryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+                         incoming().keys().hasAll(['className', 'dayOfWeek', 'periodNo', 'startTime', 'endTime', 'subject', 'teacherName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['className', 'dayOfWeek', 'periodNo', 'startTime', 'endTime', 'subject', 'teacherName', 'room', 'createdAt', 'updatedAt']) &&
+                         isValidTimetable(incoming());
+        allow update: if isValidTimetable(incoming()) &&
+                         isOwner(userId) && isValidId(entryId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['className', 'dayOfWeek', 'periodNo', 'startTime', 'endTime', 'subject', 'teacherName', 'room', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /schedules/{scheduleId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(scheduleId);
+        allow create: if isOwner(userId) && isValidId(scheduleId) &&
+                         incoming().keys().hasAll(['title', 'category', 'dateLabel', 'targetClass', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'category', 'dateLabel', 'timeLabel', 'targetClass', 'description', 'createdAt', 'updatedAt']) &&
+                         isValidSchedule(incoming());
+        allow update: if isValidSchedule(incoming()) &&
+                         isOwner(userId) && isValidId(scheduleId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'dateLabel', 'timeLabel', 'targetClass', 'description', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(scheduleId);
+      }
+    }
+  }
+}

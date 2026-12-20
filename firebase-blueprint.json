@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "SchoolProfile": {
+      "title": "SchoolProfile",
+      "description": "Official KGN ACADEMY school configuration and preferences owned by an authenticated administrator.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "description": "Official school name in English." },
+        "schoolNameHi": { "type": "string", "description": "Official school name in Hindi." },
+        "addressEn": { "type": "string", "description": "Full school address in English." },
+        "addressHi": { "type": "string", "description": "Full school address in Hindi." },
+        "phone": { "type": "string", "description": "School contact phone number." },
+        "email": { "type": "string", "description": "School contact email address." },
+        "principalName": { "type": "string", "description": "Name of the Principal." },
+        "session": { "type": "string", "description": "Academic session label such as 2026-27." },
+        "affiliationNote": { "type": "string", "description": "Short tagline or district note." },
+        "preferredLang": { "type": "string", "enum": ["EN", "HI"], "description": "UI language preference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["schoolName", "addressEn", "session", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student record including academic, contact, and admit card details.",
+      "type": "object",
+      "properties": {
+        "admissionNo": { "type": "string" },
+        "name": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "rollNo": { "type": "integer" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "dob": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "monthlyFee": { "type": "integer" },
+        "examRollNo": { "type": "string" },
+        "examCenter": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["admissionNo", "name", "fatherName", "className", "section", "rollNo", "monthlyFee", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance mark for an individual student.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "rollNo": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "LATE", "LEAVE"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "studentId", "studentName", "className", "rollNo", "status", "createdAt", "updatedAt"]
+    },
+    "ResultRecord": {
+      "title": "ResultRecord",
+      "description": "Subject-wise examination marks and computed grade for a student.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "rollNo": { "type": "integer" },
+        "examName": { "type": "string" },
+        "subject": { "type": "string" },
+        "marksObtained": { "type": "integer" },
+        "maxMarks": { "type": "integer" },
+        "grade": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "className", "rollNo", "examName", "subject", "marksObtained", "maxMarks", "grade", "createdAt", "updatedAt"]
+    },
+    "TimetableEntry": {
+      "title": "TimetableEntry",
+      "description": "Class-wise weekly period timetable entry.",
+      "type": "object",
+      "properties": {
+        "className": { "type": "string" },
+        "dayOfWeek": { "type": "string", "enum": ["MON", "TUE", "WED", "THU", "FRI", "SAT"] },
+        "periodNo": { "type": "integer" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "subject": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "room": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["className", "dayOfWeek", "periodNo", "startTime", "endTime", "subject", "teacherName", "createdAt", "updatedAt"]
+    },
+    "ScheduleEvent": {
+      "title": "ScheduleEvent",
+      "description": "School calendar schedule item covering exams, events, holidays, meetings, and notices.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["EXAM", "EVENT", "HOLIDAY", "MEETING", "NOTICE"] },
+        "dateLabel": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "targetClass": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "dateLabel", "targetClass", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/schoolProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/SchoolProfile" },
+      "description": "Owner-scoped school profile and language configuration."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Owner-scoped student directory."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Owner-scoped daily attendance register."
+    },
+    "/users/{userId}/results/{resultId}": {
+      "schema": { "$ref": "#/entities/ResultRecord" },
+      "description": "Owner-scoped examination marks and grades."
+    },
+    "/users/{userId}/timetable/{entryId}": {
+      "schema": { "$ref": "#/entities/TimetableEntry" },
+      "description": "Owner-scoped class-wise period timetable."
+    },
+    "/users/{userId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleEvent" },
+      "description": "Owner-scoped school calendar, exam schedule, and notices."
+    }
+  }
+}
